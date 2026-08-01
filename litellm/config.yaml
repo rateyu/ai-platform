@@ -1,0 +1,16 @@
+model_list:
+
+  - model_name: qwen-local
+
+    litellm_params:
+
+      model: openai/qwen
+
+      api_base: http://192.168.0.8:8080/v1
+
+      api_key: none
+
+
+general_settings:
+
+  master_key: os.environ/LITELLM_MASTER_KEY
