@@ -1,74 +1,69 @@
 services:
-
   postgres:
-
     image: postgres:16
-
     container_name: litellm-postgres
-
-
+    restart: unless-stopped
     environment:
-
       POSTGRES_DB: litellm
-
       POSTGRES_USER: litellm
-
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
-
-
     volumes:
-
       - postgres_data:/var/lib/postgresql/data
-
-
-    ports:
-
-      - "5432:5432"
-
-
+    logging:
+      driver: "json-file"
+      options:
+        max-size: "20m"
+        max-file: "3"
 
   litellm:
-
     image: ghcr.io/berriai/litellm:main-stable
-
-
     container_name: litellm
-
-
+    restart: unless-stopped
     depends_on:
-
       - postgres
-
-
     ports:
-
-      - "4000:4000"
-
-
+      - "4001:4000"
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
     env_file:
-
       - .env
-
-
     environment:
-
       DATABASE_URL: postgresql://litellm:${POSTGRES_PASSWORD}@postgres:5432/litellm
-
-
     volumes:
-
-      - ./litellm/config.yaml:/app/config.yaml
-
-
+      - ./litellm/config.yaml:/app/config.yaml:ro
+      - ./litellm/custom_callbacks.py:/app/custom_callbacks.py:ro
     command:
-
       - "--config"
       - "/app/config.yaml"
       - "--port"
       - "4000"
+      - "--num_workers"
+      - "4"
+    logging:
+      driver: "json-file"
+      options:
+        max-size: "50m"
+        max-file: "3"
 
-
+  open-webui:
+    image: ghcr.io/open-webui/open-webui:main
+    container_name: open-webui
+    restart: unless-stopped
+    depends_on:
+      - litellm
+    ports:
+      - "13001:8080"
+    environment:
+      OPENAI_API_BASE_URL: http://litellm:4000/v1
+      OPENAI_API_KEY: ${LITELLM_MASTER_KEY}
+    volumes:
+      - open_webui_data:/app/backend/data
+    logging:
+      driver: "json-file"
+      options:
+        max-size: "50m"
+        max-file: "3"
 
 volumes:
-
   postgres_data:
+  open_webui_data:

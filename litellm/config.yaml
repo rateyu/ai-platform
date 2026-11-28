@@ -1,16 +1,79 @@
 model_list:
-
-  - model_name: qwen-local
-
+  # ----------------------------------------------------
+  # 本地 Windows 原生 llama.cpp 模型 (RTX 4060 Ti 加速)
+  # ----------------------------------------------------
+  - model_name: qwythos-local
     litellm_params:
+      model: openai/qwythos-local
+      api_base: http://host.docker.internal:8080/v1
+      api_key: sk-none
 
-      model: openai/qwen
+  - model_name: qwen-coder
+    litellm_params:
+      model: openai/qwen-coder
+      api_base: http://host.docker.internal:8080/v1
+      api_key: sk-none
 
-      api_base: http://192.168.0.8:8080/v1
+  - model_name: deepseek-coder
+    litellm_params:
+      model: openai/deepseek-coder
+      api_base: http://host.docker.internal:8080/v1
+      api_key: sk-none
 
-      api_key: none
+  - model_name: nomic-embedding
+    litellm_params:
+      model: openai/nomic-embedding
+      api_base: http://host.docker.internal:8081/v1
+      api_key: sk-none
 
+  # ----------------------------------------------------
+  # 云端模型 (DeepSeek / OpenRouter / Claude / GPT)
+  # ----------------------------------------------------
+  - model_name: architect-ai
+    litellm_params:
+      model: deepseek/deepseek-reasoner
+      api_key: os.environ/DEEPSEEK_API_KEY
+
+  - model_name: coding-ai
+    litellm_params:
+      model: deepseek/deepseek-chat
+      api_key: os.environ/DEEPSEEK_API_KEY
+
+  # =========================
+  # Claude anthropic/claude-sonnet-5
+  # =========================
+  - model_name: expert-ai-claude
+    litellm_params:
+      model: openrouter/anthropic/claude-sonnet-5
+      api_base: https://openrouter.ai/api/v1
+      api_key: os.environ/OPENROUTER_API_KEY
+      extra_headers:
+        HTTP-Referer: http://localhost:13001
+        X-Title: LiteLLM-AI-Gateway
+
+  # =========================
+  # GPT openai/gpt-5-mini
+  # =========================
+  - model_name: coding-ai-chatgpt
+    litellm_params:
+      model: openrouter/openai/gpt-5-mini
+      api_base: https://openrouter.ai/api/v1
+      api_key: os.environ/OPENROUTER_API_KEY
+      extra_headers:
+        HTTP-Referer: http://localhost:13001
+        X-Title: LiteLLM-AI-Gateway
+
+router_settings:
+  routing_strategy: "latency-based-routing"
+  num_retries: 2
+  timeout: 60
+  fallbacks:
+    - qwen-coder: ["coding-ai"]
+    - qwythos-local: ["coding-ai"]
+    - deepseek-coder: ["coding-ai"]
 
 general_settings:
-
   master_key: os.environ/LITELLM_MASTER_KEY
+
+litellm_settings:
+  callbacks: custom_callbacks.proxy_handler_instance
